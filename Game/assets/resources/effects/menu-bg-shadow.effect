@@ -1,0 +1,112 @@
+// 主菜单背景云影 + 区域暗角（复刻 SlotBound src/ui/mainmenu.lua 154-298 menuBgShadowShaderCode）
+// 着色只作用于背景图本身（原版 drawBackground 里只给背景图层 setShader，之后立刻 setShader()）。
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: vs:vert
+      frag: fs:frag
+      depthStencilState:
+        depthTest: false
+        depthWrite: false
+      blendState:
+        targets:
+        - blend: true
+          blendSrc: src_alpha
+          blendDst: one_minus_src_alpha
+          blendDstAlpha: one_minus_src_alpha
+      rasterizerState:
+        cullMode: none
+      properties:
+        alphaThreshold: { value: 0.5 }
+}%
+
+CCProgram vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #if USE_LOCAL
+    #include <builtin/uniforms/cc-local>
+  #endif
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+
+  out vec4 color;
+  out vec2 uv0;
+
+  vec4 vert () {
+    vec4 pos = vec4(a_position, 1);
+    #if USE_LOCAL
+      pos = cc_matWorld * pos;
+    #endif
+    pos = cc_matViewProj * pos;
+    uv0 = a_texCoord;
+    color = a_color;
+    return pos;
+  }
+}%
+
+CCProgram fs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/internal/sprite-texture>
+
+  in vec4 color;
+  in vec2 uv0;
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), f.x),
+               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+
+  float fbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 3; i++) {
+      v += a * noise(p);
+      p *= 2.0;
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  vec4 frag () {
+    vec4 texColor = texture(cc_spriteTexture, uv0);
+    // 原版 screen_coords 原点在左上；gl_FragCoord 原点在左下，这里翻 y
+    vec2 screenPx = vec2(gl_FragCoord.x, cc_screenSize.y - gl_FragCoord.y);
+    vec2 uv = screenPx / cc_screenSize.xy;
+
+    // 右侧 ∪ 上半屏（软边），再把左下象限强制清掉，避免中线羽化压暗左下
+    float rightW = smoothstep(0.44, 0.56, uv.x);
+    float topW = 1.0 - smoothstep(0.44, 0.56, uv.y);
+    float unionMask = 1.0 - (1.0 - rightW) * (1.0 - topW);
+    float bottomLeftOcc = (1.0 - smoothstep(0.46, 0.53, uv.x)) * smoothstep(0.47, 0.53, uv.y);
+    float regionBlend = unionMask * (1.0 - bottomLeftOcc);
+
+    vec2 cloudUV = screenPx / 600.0;
+    cloudUV.x += cc_time.x * 0.03;
+    cloudUV.y += cc_time.x * 0.01;
+
+    float n = fbm(cloudUV);
+    float shadow = smoothstep(0.4, 0.7, n);
+
+    vec3 shadowTint = vec3(0.9, 0.9, 1.0);
+    vec3 sunTint = vec3(1.05, 1.02, 0.98);
+
+    vec3 finalRGB = texColor.rgb;
+    float shadowAmt = shadow * regionBlend;
+    finalRGB = mix(finalRGB * sunTint, finalRGB * shadowTint * 0.7, shadowAmt);
+
+    vec2 vigUV = uv - vec2(0.5, 0.5);
+    float vig = 1.0 - smoothstep(0.5, 1.5, length(vigUV) * 1.2);
+    finalRGB *= mix(1.0, vig, regionBlend);
+
+    return vec4(finalRGB, texColor.a) * color;
+  }
+}%

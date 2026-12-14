@@ -1,0 +1,134 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "eb0b0c31-408c-461e-b3a0-03af2dbaf82d",
+  "files": [
+    ".json",
+    ".png"
+  ],
+  "subMetas": {
+    "6c48a": {
+      "importer": "texture",
+      "uuid": "eb0b0c31-408c-461e-b3a0-03af2dbaf82d@6c48a",
+      "displayName": "stagewindowrope",
+      "id": "6c48a",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "clamp-to-edge",
+        "wrapModeT": "clamp-to-edge",
+        "imageUuidOrDatabaseUri": "eb0b0c31-408c-461e-b3a0-03af2dbaf82d",
+        "isUuid": true,
+        "visible": false,
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    },
+    "f9941": {
+      "importer": "sprite-frame",
+      "uuid": "eb0b0c31-408c-461e-b3a0-03af2dbaf82d@f9941",
+      "displayName": "stagewindowrope",
+      "id": "f9941",
+      "name": "spriteFrame",
+      "userData": {
+        "trimThreshold": 1,
+        "rotated": false,
+        "offsetX": 0,
+        "offsetY": 151,
+        "trimX": 172,
+        "trimY": 0,
+        "width": 296,
+        "height": 58,
+        "rawWidth": 640,
+        "rawHeight": 360,
+        "borderTop": 0,
+        "borderBottom": 0,
+        "borderLeft": 0,
+        "borderRight": 0,
+        "packable": true,
+        "pixelsToUnit": 100,
+        "pivotX": 0.5,
+        "pivotY": 0.5,
+        "meshType": 0,
+        "vertices": {
+          "rawPosition": [
+            -148,
+            -29,
+            0,
+            148,
+            -29,
+            0,
+            -148,
+            29,
+            0,
+            148,
+            29,
+            0
+          ],
+          "indexes": [
+            0,
+            1,
+            2,
+            2,
+            1,
+            3
+          ],
+          "uv": [
+            172,
+            360,
+            468,
+            360,
+            172,
+            302,
+            468,
+            302
+          ],
+          "nuv": [
+            0.26875,
+            0.8388888888888889,
+            0.73125,
+            0.8388888888888889,
+            0.26875,
+            1,
+            0.73125,
+            1
+          ],
+          "minPos": [
+            -148,
+            -29,
+            0
+          ],
+          "maxPos": [
+            148,
+            29,
+            0
+          ]
+        },
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "eb0b0c31-408c-461e-b3a0-03af2dbaf82d@6c48a",
+        "atlasUuid": "",
+        "trimType": "auto"
+      },
+      "ver": "1.0.12",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "sprite-frame",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": true,
+    "redirect": "eb0b0c31-408c-461e-b3a0-03af2dbaf82d@6c48a"
+  }
+}

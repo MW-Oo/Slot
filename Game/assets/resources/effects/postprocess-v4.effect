@@ -1,0 +1,87 @@
+// 全局后期（复刻 SlotBound src/game/postprocess_v4.lua）
+// 原版每帧把 masterCanvas（窗口物理尺寸）整体过一次 shader，因此这里也作用于整屏：
+// 主相机渲染到 RenderTexture，再由后期相机把这个 RT 作为全屏 quad 采样输出。
+// 数学与 v4 逐项对应：tint(1.01,1.005,1.0) → vignette(pow(uv.x*uv.y*15,0.5), mix 0.15) → 颗粒 0.02。
+// 注意：CONTRAST / SATURATION / BRIGHTNESS 在原版里都是 1.0，等价于原样返回，这里直接省略。
+CCEffect %{
+  techniques:
+  - passes:
+    - vert: vs:vert
+      frag: fs:frag
+      depthStencilState:
+        depthTest: false
+        depthWrite: false
+      blendState:
+        targets:
+        - blend: false
+      rasterizerState:
+        cullMode: none
+}%
+
+CCProgram vs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #if USE_LOCAL
+    #include <builtin/uniforms/cc-local>
+  #endif
+  in vec3 a_position;
+  in vec2 a_texCoord;
+  in vec4 a_color;
+
+  out vec4 color;
+  out vec2 uv0;
+
+  vec4 vert () {
+    vec4 pos = vec4(a_position, 1);
+    #if USE_LOCAL
+      pos = cc_matWorld * pos;
+    #endif
+    pos = cc_matViewProj * pos;
+    uv0 = a_texCoord;
+    color = a_color;
+    return pos;
+  }
+}%
+
+CCProgram fs %{
+  precision highp float;
+  #include <builtin/uniforms/cc-global>
+  #include <builtin/internal/sprite-texture>
+
+  in vec4 color;
+  in vec2 uv0;
+
+  const float VIGNETTE_INTENSITY = 0.15;
+  const float VIGNETTE_ROUNDNESS = 0.5;
+  const float GRAIN_INTENSITY = 0.02;
+
+  float random (vec2 st) {
+    return fract(sin(dot(st.xy, vec2(12.9898, 78.233))) * 43758.5453123);
+  }
+
+  vec4 frag () {
+    // 全屏 quad 正好覆盖整个窗口，所以直接用屏幕像素反算归一化坐标，
+    // 不依赖 sprite 的 uv（等价 v4 的 screen_coords / texture_coords）。
+    // suv 原点左下（与 RT 存图方向一致，用于采样）；tc 原点左上（用于暗角/颗粒，与 v4 一致）。
+    vec2 suv = gl_FragCoord.xy / cc_screenSize.xy;
+    vec2 tc = vec2(suv.x, 1.0 - suv.y);
+
+    vec4 texColor = texture(cc_spriteTexture, suv);
+    vec3 rgb = texColor.rgb;
+
+    // colorGrade：极轻的暖色 tint
+    rgb *= vec3(1.01, 1.005, 1.0);
+
+    // 暗角：uv = tc * (1 - tc.yx) → 中心 ~1.94、四角 0，mix 到 1 的 0.15
+    vec2 uv = tc * (1.0 - tc.yx);
+    float vig = pow(uv.x * uv.y * 15.0, VIGNETTE_ROUNDNESS);
+    rgb *= mix(1.0, vig, VIGNETTE_INTENSITY);
+
+    // 胶片颗粒：noise 随时间平滑变化；原版 time>1000 取模，避免 float32 精度劣化
+    float noise = random(tc + mod(cc_time.x, 1000.0) * 0.1);
+    rgb += (noise - 0.5) * GRAIN_INTENSITY;
+
+    // 整屏后期输出不透明，避免 RT alpha 透出页面底色
+    return vec4(rgb, 1.0) * color;
+  }
+}%
